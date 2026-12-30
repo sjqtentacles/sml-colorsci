@@ -93,6 +93,32 @@ struct
       val () = checkClose "Planckian 6500K -> CCT round trip" 5.0
                  (6500.0, C.cctMcCamy (#x pl, #y pl))
 
+      val () = section "Planckian locus range"
+      fun sameXyy ({x=x1,y=y1,capY=c1} : C.xyy, {x=x2,y=y2,capY=c2} : C.xyy) =
+        close 1.0E~12 (x1,x2) andalso close 1.0E~12 (y1,y2) andalso close 1.0E~12 (c1,c2)
+      fun inRange t =
+        case C.planckianLocusOpt t of
+            SOME p => sameXyy (p, C.planckianLocus t)
+          | NONE => false
+      fun outOfRange t = not (isSome (C.planckianLocusOpt t))
+      val () = check "planckianLocusOpt 1667 K is in range" (inRange 1667.0)
+      val () = check "planckianLocusOpt 6500 K is in range" (inRange 6500.0)
+      val () = check "planckianLocusOpt 25000 K is in range" (inRange 25000.0)
+      val () = check "planckianLocusOpt 1666.9 K = NONE" (outOfRange 1666.9)
+      val () = check "planckianLocusOpt 25000.1 K = NONE" (outOfRange 25000.1)
+      val () = check "planckianLocusOpt 500 K = NONE" (outOfRange 500.0)
+      val () = check "planckianLocusOpt 0 K = NONE" (outOfRange 0.0)
+      val () = check "planckianLocusOpt NaN = NONE" (outOfRange (Math.sqrt ~1.0))
+
+      val () = section "fmtReal"
+      val () = checkString "white a* has no negative zero"
+                 ("0.00", C.fmtReal 2 (#a (C.xyzToLab white)))
+      val () = checkString "-0.004 to 2 places" ("0.00", C.fmtReal 2 ~0.004)
+      val () = checkString "-0.006 to 2 places" ("-0.01", C.fmtReal 2 ~0.006)
+      val () = checkString "-0.2 to 0 places" ("0", C.fmtReal 0 ~0.2)
+      val () = checkString "-10 to 1 place keeps its sign" ("-10.0", C.fmtReal 1 ~10.0)
+      val () = checkString "negative digit count = 0 places" ("2", C.fmtReal ~1 1.75)
+
       val () = section "gamut + blend"
       val () = checkBool "white in sRGB gamut" (true, C.inSrgbGamut white)
       val () = checkBool "mid gray in sRGB gamut" (true, C.inSrgbGamut gray)

@@ -13,9 +13,17 @@ struct
   type xyy = { x : real, y : real, capY : real }
   type luv = { l : real, u : real, v : real }
 
+  (* A value that rounds to zero prints without a sign; n < 0 counts as 0. *)
   fun fmtReal n r =
-    let val s = Real.fmt (StringCvt.FIX (SOME n)) r
-    in if String.isPrefix "~" s then "-" ^ String.extract (s, 1, NONE) else s end
+    let
+      val s = Real.fmt (StringCvt.FIX (SOME (if n < 0 then 0 else n))) r
+      fun isZero t = CharVector.all (fn c => c = #"0" orelse c = #".") t
+    in
+      if String.isPrefix "~" s then
+        let val t = String.extract (s, 1, NONE)
+        in if isZero t then t else "-" ^ t end
+      else s
+    end
 
   (* reference whites on the Y = 1 scale *)
   val d65 : xyz = { x = 0.95047, y = 1.0, z = 1.08883 }
@@ -147,7 +155,7 @@ struct
   fun d50ToD65 c = adaptXyz { from = d50, to = d65 } c
 
   (* ---- correlated colour temperature ---- *)
-  (* Kim et al. Planckian-locus approximation, valid ~1667K..25000K *)
+  (* Kim et al. Planckian-locus approximation, valid 1667K..25000K *)
   fun planckianLocus t : xyy =
     let
       val xc =
@@ -167,6 +175,10 @@ struct
         else
           3.0817580 * xc3 - 5.87338670 * xc2 + 3.75112997 * xc - 0.37001483
     in { x = xc, y = yc, capY = 1.0 } end
+
+  (* both comparisons are false for NaN, so NaN gives NONE *)
+  fun planckianLocusOpt t =
+    if t >= 1667.0 andalso t <= 25000.0 then SOME (planckianLocus t) else NONE
 
   (* McCamy's cubic approximation: chromaticity (x,y) -> CCT *)
   fun cctMcCamy (x, y) =

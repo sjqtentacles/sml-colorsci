@@ -61,7 +61,12 @@ sig
   val d50ToD65 : xyz -> xyz
 
   (* ---- correlated colour temperature ---- *)
-  val planckianLocus : real -> xyy          (* Kelvin -> xyY chromaticity (Y=1) *)
+  (* Kelvin -> xyY chromaticity (Y=1). Only meaningful for 1667..25000 K: the
+     polynomial is evaluated as is outside that range, where the result need not
+     be a real chromaticity (it can be negative, or NaN). planckianLocusOpt gives
+     NONE there, and for NaN. *)
+  val planckianLocus    : real -> xyy
+  val planckianLocusOpt : real -> xyy option
   val cctMcCamy      : real * real -> real   (* (x, y) -> CCT in Kelvin *)
 
   (* ---- gamut + blending ---- *)
@@ -70,5 +75,7 @@ sig
 
   (* ---- helpers ---- *)
   val approxXyz : real -> xyz * xyz -> bool
+  (* fmtReal n r: n decimals (n < 0 counts as 0), '-' for the sign; a value that
+     rounds to zero has no sign. *)
   val fmtReal : int -> real -> string
 end

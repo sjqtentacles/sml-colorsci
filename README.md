@@ -43,7 +43,9 @@ structure Colorsci : sig
   val deltaE94 : lab * lab -> real
   val adaptXyz : { from : xyz, to : xyz } -> xyz -> xyz
   val d65ToD50 : xyz -> xyz          val d50ToD65 : xyz -> xyz
-  val planckianLocus : real -> xyy   val cctMcCamy : real * real -> real
+  val planckianLocus : real -> xyy   (* meaningful for 1667..25000 K only *)
+  val planckianLocusOpt : real -> xyy option   (* NONE outside that range *)
+  val cctMcCamy : real * real -> real
   val inSrgbGamut : xyz -> bool      val labMix : lab * lab * real -> lab
   val approxXyz : real -> xyz * xyz -> bool
   val fmtReal : int -> real -> string
@@ -68,7 +70,7 @@ Running [`examples/demo.sml`](examples/demo.sml) with `make example` prints:
 ```
 Named sRGB swatches in CIE XYZ / L*a*b* (D65):
 
-white :  XYZ = (0.9505, 1.0000, 1.0888)   Lab = (100.00, -0.00, 0.00)
+white :  XYZ = (0.9505, 1.0000, 1.0888)   Lab = (100.00, 0.00, 0.00)
 steel :  XYZ = (0.1186, 0.1251, 0.3192)   Lab = (42.01, -0.15, -32.85)
 olive :  XYZ = (0.1648, 0.1986, 0.0297)   Lab = (51.68, -12.89, 56.51)
 salmon:  XYZ = (0.5013, 0.3685, 0.2061)   Lab = (67.17, 45.50, 28.55)
@@ -127,20 +129,20 @@ examples/
   demo.sml       swatch conversions + deltaE + CCT
 test/
   harness.sml    shared assertion harness
-  test.sml       reference vectors (28 checks)
+  test.sml       reference vectors (42 checks)
   entry.sml / main.sml
 tools/polybuild  Poly/ML build wrapper
 ```
 
 ## Tests
 
-28 deterministic checks against published references: sRGB white → XYZ = D65 →
+42 deterministic checks against published references: sRGB white → XYZ = D65 →
 Lab `(100,0,0)`; 50% gray `L* = 53.389`; `#336699` XYZ/Lab matching standard
 converters; XYZ↔xyY, XYZ↔Lab, XYZ↔Luv and sRGB↔XYZ round trips; CIE94 on a
 worked pair; CIEDE2000 (from `sml-color`) on rows from Sharma's published test
 set (`2.0425`, `1.0000`, `2.3669`); Bradford D65→D50 mapping the D65 white to the
-D50 white; McCamy CCT of D65 `≈ 6504 K` with a Planckian round-trip; and the
-gamut check / Lab blend. Run `make all-tests` to verify identical output under
+D50 white; McCamy CCT of D65 `≈ 6504 K` with a Planckian round-trip; the
+Planckian-locus range; `fmtReal`; and the gamut check / Lab blend. Run `make all-tests` to verify identical output under
 both compilers.
 
 ## License
